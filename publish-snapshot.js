@@ -71,6 +71,7 @@ function closedBook(snap) {
 // Group a report file into a library heading by its filename prefix.
 function classify(name) {
   const n = name.toLowerCase();
+  if (n.startsWith("prvcert_") || n.includes("reliefvalve")) return "Pressure relief valves";
   if (n.startsWith("weekly_")) return "Weekly checks";
   if (n.startsWith("quarterly_")) return "Quarterly service";
   if (n.startsWith("sixmonthly_") || n.includes("condenser")) return "Six-monthly condenser wash";
@@ -183,6 +184,8 @@ async function syncPhotos(sid, title) {
   const listOrNull = async t => { try { return await listAll(sid, t); } catch (e) { console.error("list " + t + " unavailable: " + e.message); return null; } };
   const [refrigerantsystems, refrigerantcylinders, refrigerantmovements] = await Promise.all([
     listOrNull("RefrigerantSystems"), listOrNull("RefrigerantCylinders"), listOrNull("RefrigerantMovements")]);
+  // PRV register (Dec 2026) — one row per pressure relief valve, 5-yearly. Null if the list is missing.
+  const prvregister = await listOrNull("PRVRegister");
   // Photos go into the same snapshot the dashboards already fetch, so neither page needs a
   // second request. Done before the write so an empty result still publishes as [].
   fs.mkdirSync("photos", { recursive: true });
@@ -191,7 +194,7 @@ async function syncPhotos(sid, title) {
   catch (e) { console.error("photo sync failed: " + e.message); }
 
   const snap = closedBook({ generatedAt: new Date().toISOString(), visits, readings, faults, cat, rdmalarms, parameterchanges, forwardworks,
-    refrigerantsystems, refrigerantcylinders, refrigerantmovements, photos });
+    refrigerantsystems, refrigerantcylinders, refrigerantmovements, prvregister, photos });
   fs.writeFileSync("data-snapshot.json", JSON.stringify(snap));
   fs.writeFileSync("photos-manifest.json", JSON.stringify({ generatedAt: new Date().toISOString(), photos }));
   console.log(`snapshot: ${visits.length} visits, ${readings.length} readings, ${faults.length} faults, ${cat.length} catalogue rows, ${rdmalarms.length} RDM alarms, ${parameterchanges.length} parameter changes, ${forwardworks.length} forward works, ${photos.length} photos, refrigerant ${refrigerantsystems ? refrigerantsystems.length : "n/a"} systems / ${refrigerantcylinders ? refrigerantcylinders.length : "n/a"} cylinders / ${refrigerantmovements ? refrigerantmovements.length : "n/a"} movements`);

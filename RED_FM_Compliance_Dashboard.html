@@ -170,11 +170,11 @@
     #faulttable td.wide{display:block;text-align:left;}
     #faulttable td.wide:before{display:block;margin-bottom:4px;}
     #faulttable td.closcell{max-width:none;}
-    #rdmbox table,#rdmbox tbody,#rdmbox tr,#rdmbox td,#pcbox table,#pcbox tbody,#pcbox tr,#pcbox td,#fwbox table,#fwbox tbody,#fwbox tr,#fwbox td,#fgbox table,#fgbox tbody,#fgbox tr,#fgbox td{display:block;width:auto;}
-    #rdmbox thead,#pcbox thead,#fwbox thead,#fgbox thead{display:none;}
-    #rdmbox tr,#pcbox tr,#fwbox tr,#fgbox tr{border:1px solid var(--line);border-radius:12px;margin:0 14px 14px;padding:2px 0;background:#fff;}
-    #rdmbox td,#pcbox td,#fwbox td,#fgbox td{border:0;border-bottom:1px solid #f1f1f4;padding:9px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:14px;text-align:right;}
-    #rdmbox td:before,#pcbox td:before,#fwbox td:before,#fgbox td:before{content:attr(data-label);font-weight:700;color:var(--grey);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;flex:0 0 auto;}
+    #rdmbox table,#rdmbox tbody,#rdmbox tr,#rdmbox td,#pcbox table,#pcbox tbody,#pcbox tr,#pcbox td,#fwbox table,#fwbox tbody,#fwbox tr,#fwbox td,#fgbox table,#fgbox tbody,#fgbox tr,#fgbox td,#prvbox table,#prvbox tbody,#prvbox tr,#prvbox td{display:block;width:auto;}
+    #rdmbox thead,#pcbox thead,#fwbox thead,#fgbox thead,#prvbox thead{display:none;}
+    #rdmbox tr,#pcbox tr,#fwbox tr,#fgbox tr,#prvbox tr{border:1px solid var(--line);border-radius:12px;margin:0 14px 14px;padding:2px 0;background:#fff;}
+    #rdmbox td,#pcbox td,#fwbox td,#fgbox td,#prvbox td{border:0;border-bottom:1px solid #f1f1f4;padding:9px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:14px;text-align:right;}
+    #rdmbox td:before,#pcbox td:before,#fwbox td:before,#fgbox td:before,#prvbox td:before{content:attr(data-label);font-weight:700;color:var(--grey);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;flex:0 0 auto;}
     #rdmbox td.wide,#pcbox td.wide,#fwbox td.wide,#fgbox td.wide{display:block;text-align:left;}
     #rdmbox td.wide:before,#pcbox td.wide:before,#fwbox td.wide:before,#fgbox td.wide:before{display:block;margin-bottom:4px;}
     .modalback{padding:12px 8px;}
@@ -295,6 +295,12 @@
       <div class="legend"><span>Quantities only — no figures</span><a href="RED_FM_FGas_Register.html" style="color:var(--red);font-weight:700;text-decoration:none;">Full register →</a></div>
     </div>
     <div class="card" id="fgbox"></div>
+
+    <div class="sechead">
+      <h2><a href="RED_FM_PRV_Register.html" style="color:var(--ink);text-decoration:none;border-bottom:2px solid var(--red);">Pressure relief valves</a></h2>
+      <div class="legend"><span>5-yearly · per valve</span><a href="RED_FM_PRV_Register.html" style="color:var(--red);font-weight:700;text-decoration:none;">Full register →</a></div>
+    </div>
+    <div class="card" id="prvbox"></div>
   </div>
 
   <div class="state" id="loadstate">Sign in to load the live Border Holdings compliance picture from SharePoint.</div>
@@ -307,6 +313,8 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <script src="redfm-data.js?v=17"></script>
 <script src="redfm-fgas.js?v=3"></script>
+<script src="redfm-prv.js?v=1"></script>
+<script src="redfm-sections.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const now=new Date();
@@ -975,6 +983,7 @@ function render(){
   renderParams(DATA.parameterchanges);
   renderForward(DATA.forwardworks);
   if(window.REDFMFGas)REDFMFGas.renderBox($('fgbox'),DATA.fgas,{note:DATA.fgasNote||''});
+  if(window.REDFMPRV)REDFMPRV.renderBox($('prvbox'),DATA.prv,{note:DATA.prvNote||''});
   renderSiteReports(C.faults);
 
   $('regimes').innerHTML=C.regs.map(r=>`
@@ -1088,15 +1097,26 @@ async function loadFgas(){
   }catch(e){return {data:null,note:''};}
 }
 
+/* PRV register (Dec 2026) — live when signed in, else the snapshot. Kept separate so a missing
+   list can never knock out the other cards. null = not available (never a false all-clear). */
+async function loadPrv(){
+  if(window.REDFM&&typeof REDFM.listItems==='function'){
+    try{return {data:await REDFM.listItems('PRVRegister'),note:''};}catch(e){}
+  }
+  try{const j=await (await fetch(SNAP_URL+'?t='+Date.now())).json();
+    return {data:Array.isArray(j.prvregister)?j.prvregister:null,note:'Shown from the published snapshot — not live.'};
+  }catch(e){return {data:null,note:''};}
+}
+
 async function load(){
   $('status').textContent='Loading live data…';
   try{
-    const [visits,readings,faults,cat,extra,fg]=await Promise.all([
-      REDFM.getServiceVisits(),REDFM.getReadings(),REDFM.getFaultsWithId(),REDFM.getCatalogueAll(),loadNewLists(),loadFgas()]);
+    const [visits,readings,faults,cat,extra,fg,pv]=await Promise.all([
+      REDFM.getServiceVisits(),REDFM.getReadings(),REDFM.getFaultsWithId(),REDFM.getCatalogueAll(),loadNewLists(),loadFgas(),loadPrv()]);
     const catCount={};cat.forEach(c=>{catCount[c.ServiceType]=(catCount[c.ServiceType]||0)+1;});
     DATA={visits,readings,faults,catCount,
       rdmalarms:extra.rdmalarms,parameterchanges:extra.parameterchanges,forwardworks:extra.forwardworks,
-      photos:await loadPhotos(),fgas:fg.data,fgasNote:fg.note};
+      photos:await loadPhotos(),fgas:fg.data,fgasNote:fg.note,prv:pv.data,prvNote:pv.note};
     $('loadstate').style.display='none';$('board').style.display='block';
     $('signin').style.display='none';$('genpdf').disabled=false;
     $('status').textContent='Live · '+visits.length+' visits · '+faults.length+' faults loaded';

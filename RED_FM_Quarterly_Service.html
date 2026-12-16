@@ -65,7 +65,9 @@
   <div class="card"><div class="hgrid">
     <div><label>Date of this visit</label><input id="hDate" type="date"></div>
     <div><label>Engineer <span style="color:var(--red)">*</span></label><input id="hEng" placeholder="Name"></div>
+    <div style="grid-column:1/-1"><label>Vibration meter used (if vibration readings taken)</label><input id="hVib" placeholder="e.g. SKF CMAS 100-SL"></div>
   </div></div>
+  <datalist id="vibAssess"><option value="Satisfactory"><option value="Monitor"><option value="Action required"></datalist>
 
   <div class="btns" id="cbar"></div>
   <div class="modes" id="modes">
@@ -114,8 +116,11 @@ const COOL_STD=["Cooler controller set point","Cooler controller air-on temp","C
 const COMPR_AB=["Suction gauge @ compressor","Suction temp @ compressor","Suction superheat","Discharge gauge","Discharge temp","Disch superheat","Oil level","Oil temp on oil cooler","Oil temp off oil cooler","Oil cooler temp diff","Oil cooler fans running","Compr capacity %","Compr amps","HP liquid line temp (cond→rec)","Liq sub-cooling","Receiver level","Sub-cooling liquid temp","Sub cooling","Econ suction temp"];
 const COMPR_CD=["Suction gauge @ compressor","Suction temp @ compressor","Suction superheat","Discharge gauge","Discharge temp","Disch superheat","Oil sump temp","Oil level","Compr capacity","Compr amps","Condenser fan amps","HP liquid line temp (cond→rec)","Liq sub-cooling","Receiver level","Ambient temp","% condenser fans running"];
 const COMPR_E=["Suction gauge @ compressor","Suction temp @ compressor","Suction superheat","Discharge gauge","Discharge temp","Disch superheat","Oil sump temp","Oil level","Compr capacity","Compr amps","Oil-recovery separator oil level","HP liquid line temp (cond→rec)","Liq sub-cooling","Receiver level","Ambient temp","% condenser fans running"];
-const VIB_AB=["Non-drive end LH","Non-drive end RH","Non-drive end Axle","Body drive end","Compressor load"];
-const VIB_STD=["Non-drive end Hor","Non-drive end Axle","Drive end Hor"];
+/* Vibration is recorded here only (Dec 2026) — the separate Vibration analysis form was retired.
+   The assessment row replaces that form's Satisfactory / Monitor / Action column. */
+const VIB_ASSESS="Vibration assessment";
+const VIB_AB=["Non-drive end LH","Non-drive end RH","Non-drive end Axle","Body drive end","Compressor load",VIB_ASSESS];
+const VIB_STD=["Non-drive end Hor","Non-drive end Axle","Drive end Hor",VIB_ASSESS];
 const CHK_COOL_AB=["Correct defrost operation","Ice build-up around unit","Defrost water drain operation","Cooler fans & air flow","Cooler defrost heat amps (if defrosting)","Cooler fan amps","Drain heater & fan heater amps"];
 const CHK_COOL_STD=["Correct defrost operation","Ice build-up around unit","Defrost water drain operation","Cooler fans & air flow"];
 const CHK_COND=["Condenser fins clean","Brush clean debris on fins","Condenser fans","Condenser fan controls","Receiver pressure relief valves"];
@@ -174,7 +179,7 @@ function draw(){
         }else{
           // clause 8.7 — every reading cell carries its own fault flag beside the value
           const inner=dn?`<input data-id="${id}" data-dn="1" class="done" value="${(''+dn.value).replace(/"/g,'&quot;')}" readonly title="Recorded ${dn.date}${dn.eng?(' by '+dn.eng):''} — tap to change"><span class="dtag">${ddmm(dn.date)}</span>`
-                        :`<input data-id="${id}" value="${v||''}" inputmode="text">`;
+                        :`<input data-id="${id}" value="${v||''}" inputmode="text"${row===VIB_ASSESS?' list="vibAssess" placeholder="Satisfactory / Monitor / Action"':''}>`;
           html+=`<td class="${dn?'donecell ':''}cell" data-cell="${id}"><div class="cw"><span class="iw">${inner}</span><button type="button" class="flag" data-flag="${id}" title="Flag this reading as a fault" aria-label="Flag this reading as a fault">&#9873;</button></div><div class="cmsg" data-msg="${id}"></div></td>`;
         }});
       html+='</tr>';});
@@ -187,7 +192,10 @@ function draw(){
     const nx=cur===''?'ok':cur==='ok'?'no':'';if(nx)state[id]=nx;else delete state[id];
     b.className='chk'+(nx?(' '+nx):'');b.textContent=nx==='ok'?'✓':nx==='no'?'✗':'';});
   // readings not yet done: normal entry
-  root.querySelectorAll('input[data-id]:not([data-dn])').forEach(inp=>inp.oninput=()=>{const id=inp.dataset.id;if(inp.value!=='')state[id]=inp.value;else delete state[id];paintCell(id);});
+  root.querySelectorAll('input[data-id]:not([data-dn])').forEach(inp=>inp.oninput=()=>{const id=inp.dataset.id;if(inp.value!=='')state[id]=inp.value;else delete state[id];
+    // "Action required" on a vibration assessment raises a fault, same as a tapped flag
+    if(inp.getAttribute('list')==='vibAssess'&&/^action/i.test(inp.value.trim())&&!flags[id]){flags[id]='manual';updateProgress();}
+    paintCell(id);});
   // clause 8.7 — flag toggle. On a green "done" cell this records today's finding against the
   // value already recorded; it never writes to state, so the recorded value is left untouched.
   root.querySelectorAll('.flag').forEach(b=>b.onclick=()=>{const id=b.dataset.flag;
@@ -269,7 +277,7 @@ $('finish').addEventListener('click',async()=>{
     })));}));
   if(out.length===0){toast('Nothing recorded yet');return;}
   const r={sheet:"Quarterly service checks",site:"Border Holdings — Avonmouth",deliveredBy:"Coolstream",
-    visitDate:$('hDate').value,engineer:$('hEng').value.trim(),comments:$('hComm').value.trim(),
+    visitDate:$('hDate').value,engineer:$('hEng').value.trim(),comments:$('hComm').value.trim(),vibInst:($('hVib').value||'').trim(),
     entries:out,issues,submittedAt:new Date().toISOString(),ref:'QS-'+Date.now().toString(36).toUpperCase()};
 
   // Each dashboard regime (A&B / C / D&E / E) must be its OWN ServiceVisit, else only the first shows.
@@ -334,7 +342,7 @@ $('finish').addEventListener('click',async()=>{
           subtitle:'Border Holdings, Avonmouth · cumulative — dates show when each result was taken',
           ref:gref,date:r.visitDate,engineer:r.engineer,plant:gChambers.join(', '),
           faults:jFaults,withdrawn:jWithdrawn,reviewed:reviewed||[],
-          extra:[['Period',periodLabel||'—'],['As at',r.visitDate]]},grid);
+          extra:[['Period',periodLabel||'—'],['As at',r.visitDate]].concat(r.vibInst?[['Vibration meter',r.vibInst]]:[])},grid);
         const fname='Quarterly_'+suffix(t)+'_'+(periodLabel||'period').replace(/[^A-Za-z0-9]+/g,'')+'_ason_'+r.visitDate+'_'+gref+'.pdf';
         if(!first)first={blob:blob,filename:fname};
         else await REDFM.uploadReportPdf(fname,blob);
@@ -379,7 +387,7 @@ $('finish').addEventListener('click',async()=>{
           Engineer:r.engineer,VisitDate:r.visitDate,
           Status:holding?"Awaiting fault detail":"Partially completed",
           FaultsFlagged:gIssues,FaultsDocumented:0,
-          FaultFound:gIssues>0?"Yes":"No",Notes:r.comments};
+          FaultFound:gIssues>0?"Yes":"No",Notes:(r.vibInst&&g.some(e=>e.section==='Vibration')?('Vibration meter: '+r.vibInst+'. '):'')+r.comments};
         const readingRows=g.map((e,i)=>({Title:gref+'-'+(i+1),
           ReadingKey:slug(e.mode+' '+e.section+' '+e.row),
           Asset:(e.chamber+' '+e.col).trim(),Value:String(e.value),Unit:'',
@@ -440,9 +448,11 @@ $('finish').addEventListener('click',async()=>{
 REDFMDraft.init({key:'quarterly',state:state,draw:draw,extra:{
   save:function(){var e={};
     if(Object.keys(flags).length)e.flags=JSON.parse(JSON.stringify(flags));
+    if($('hVib').value)e.vib=$('hVib').value;
     return e;},
   restore:function(o){
-    Object.keys(flags).forEach(function(k){delete flags[k];});Object.assign(flags,o.flags||{});}
+    Object.keys(flags).forEach(function(k){delete flags[k];});Object.assign(flags,o.flags||{});
+    if(o.vib)$('hVib').value=o.vib;}
 }});
 // If a previous visit was abandoned mid-way through documenting its faults, say so.
 try{if(window.REDFMFaultFlow)REDFMFaultFlow.checkPending();}catch(e){}

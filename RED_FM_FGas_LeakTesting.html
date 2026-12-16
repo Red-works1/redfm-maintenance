@@ -122,9 +122,14 @@ async function fileRegimeRecord(ref,dateStr,plantStr){
 const TESTS=[
  {key:"direct",label:"Electronic leak-detector test",sub:"entire plant",opts:["No leak found","Leak found"]},
  {key:"indirect",label:"Indirect leak check",sub:"performance running log data",opts:["No loss indicated","Loss indicated"]}];
+/* All twelve refrigeration systems. Charges are Dexter's figures (4 & 12 Nov 2026) and are
+   refreshed from the F-Gas register (RefrigerantSystems) in the snapshot when it loads, so the
+   register stays the single source of truth. A and B were missing until Dec 2026. */
 const SYSTEMS=[
- ["C1","C' system No1","65kg R404a"],["C2","C' system No2","75.5kg R404a"],["C3","C' system No3","100kg R404a"],["C4","C' system No4","100kg R404a"],
- ["D1","D1' system No1","82kg R404a"],["D2","D2' system No2","75kg R449a"],["E1","E1' system No1","60kg R449a"],["E2","E2' system No1","60kg R449a"]];
+ ["A","A' plant (R407F pack)","285kg R407F"],["B","B' plant (R407F pack)","275kg R407F"],
+ ["C1","C' system No1","100kg R404A"],["C2","C' system No2","100kg R404A"],["C3","C' system No3","100kg R404A"],["C4","C' system No4","100kg R404A"],
+ ["D1","D' system No1","85kg R404A"],["D2","D' system No2","85kg R404A"],["D3","D' system No3","85kg R404A"],["D4","D' system No4","85kg R404A"],
+ ["E1","E1' system","50kg R449A"],["E2","E2' system","50kg R449A"]];
 const $=id=>document.getElementById(id);
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,80);
 const ddmm=d=>{const p=String(d).slice(0,10).split('-');return (+p[2])+'/'+(+p[1]);};
@@ -132,8 +137,15 @@ const SNAP='https://raw.githubusercontent.com/Red-works1/redfm-maintenance/main/
 const today=londonToday();$('hDate').value=today;
 let cur=0;const state={};let doneMap={},periodLabel='';
 const secbar=$('secbar');
-SYSTEMS.forEach((s,i)=>{const b=document.createElement('button');b.className='secbtn'+(i===cur?' on':'');
-  b.innerHTML=`${s[0]}<span class="n">${s[2]}</span>`;b.onclick=()=>{cur=i;draw();};secbar.appendChild(b);});
+function buildBar(){secbar.innerHTML='';
+  SYSTEMS.forEach((s,i)=>{const b=document.createElement('button');b.className='secbtn'+(i===cur?' on':'');
+    b.innerHTML=`${s[0]}<span class="n">${s[2]}</span>`;b.onclick=()=>{cur=i;draw();};secbar.appendChild(b);});}
+buildBar();
+// Pull current charges from the F-Gas register so the form and PDF never drift from it.
+function applyRegister(snap){(snap.refrigerantsystems||[]).forEach(rs=>{
+  const s=SYSTEMS.find(x=>x[0]===String(rs.Title||'').trim());if(!s)return;
+  const kg=rs.ChargeKg,gas=rs.GasType;if(kg!=null&&kg!==''&&gas)s[2]=kg+'kg '+gas;});
+  buildBar();}
 
 function rid(si,ti){return `${SYSTEMS[si][0]}_${TESTS[ti].key}`;}
 function badge(st,t){const v=st&&st.result;if(!v)return '';
@@ -193,6 +205,7 @@ function guardChange(id){const us=id.split('_');const tk=us.pop();const code=us.
   state[id]={result:dn.result,date:today,_open:true};draw();}
 async function loadDone(){
   try{const res=await fetch(SNAP+'?t='+Date.now());if(!res.ok)return;const snap=await res.json();
+    try{applyRegister(snap);}catch(_){}
     const {s,e,label}=curHalf();periodLabel=label;
     const vmap={};(snap.visits||[]).forEach(v=>{if((v.ServiceType||'')==='F-Gas'&&inHalf(v.VisitDate,s,e))vmap[v.Title]={date:String(v.VisitDate).slice(0,10),eng:v.Engineer||''};});
     (snap.readings||[]).forEach(rd=>{const vi=vmap[rd.VisitRef];if(!vi)return;

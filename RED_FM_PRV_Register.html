@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
+<title>RED FM — PRV register</title>
+<style>
+  :root{--red:#C8102E;--ink:#1E1E1E;--grey:#6b6b72;--line:#e3e3e8;--bg:#f5f5f7;--ok:#1a7f37;--amber:#b9770b;--blue:#1c3a66;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  header{background:#fff;border-bottom:4px solid var(--red);padding:14px 16px;position:sticky;top:0;z-index:20;}
+  .brand{display:flex;align-items:center;gap:12px;}.logo{display:block;height:34px;width:auto;flex:0 0 auto;}
+  .htitle{font-size:13px;color:var(--grey);line-height:1.2;}.htitle strong{display:block;color:var(--ink);font-size:16px;}
+  .wrap{max-width:860px;margin:0 auto;padding:0 14px 120px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px;}
+  .card.flush{padding:0;overflow:hidden;}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;}
+  label .req{color:var(--red);}
+  input,select,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-family:inherit;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);}
+  textarea{min-height:70px;resize:vertical;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:520px){.row{grid-template-columns:1fr;}}
+  .modes{display:flex;gap:8px;margin-top:12px;}
+  .modebtn{flex:1;font-size:15px;font-weight:700;padding:13px 0;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--grey);cursor:pointer;}
+  .modebtn.on{background:#fdecee;color:var(--red);border-color:var(--red);}
+  .btn{font-size:16px;font-weight:700;padding:14px 18px;border-radius:12px;border:0;cursor:pointer;}
+  .btn-red{background:var(--red);color:#fff;}.btn-ghost{background:#fff;color:var(--red);border:1.5px solid var(--red);}
+  .btn-sm{font-size:13px;padding:7px 13px;border-radius:9px;}
+  .btn:disabled{opacity:.55;cursor:default;}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;z-index:20;}
+  .bar .inner{max-width:860px;margin:0 auto;}.bar .btn{width:100%;}
+  .muted{color:var(--grey);font-size:12px;}
+  .note{background:#eef4ff;border:1px solid #d5e2fb;color:#1c3a66;border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.45;}
+  .gh{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--red);margin:24px 4px 6px;display:flex;align-items:center;gap:9px;}
+  .gh .cnt{background:#fdecee;color:var(--red);font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.3px;}
+  .pipe{display:flex;gap:10px;padding:14px;flex-wrap:wrap;}
+  .stage{flex:1;min-width:120px;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;background:#fff;}
+  .stage .c{font-size:24px;font-weight:800;}.stage .s{font-size:12px;color:var(--grey);margin-top:2px;}
+  .stage.them{border-color:var(--red);background:#fdecee;}.stage.them .c{color:var(--red);}
+  .stage.us{border-color:var(--amber);background:#fdf3e3;}.stage.us .c{color:var(--amber);}
+  .stage.fixed{border-color:#1e8e3e;background:#e7f5ec;}.stage.fixed .c{color:#1e8e3e;}
+  .stage.co{border-color:var(--blue);background:#eaf2fb;}.stage.co .c{color:var(--blue);}
+  .empty{padding:18px;color:var(--grey);font-size:14px;text-align:center;}
+  .srcnote{padding:11px 16px;font-size:12px;color:var(--grey);border-top:1px solid var(--line);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--grey);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:10px 12px;border-bottom:1px solid #f1f1f4;vertical-align:top;}
+  tr.bad td{background:#fff5f6;} tr.old td{color:#9a9aa1;}
+  .chip{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#eef0f2;color:var(--grey);white-space:nowrap;}
+  .vrow{border:1px solid var(--line);border-radius:12px;padding:4px 14px 14px;margin-top:12px;background:#fafafb;}
+  .vhead{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:800;color:var(--grey);}
+  .vhead .rm{margin-left:auto;border:1.5px solid var(--line);background:#fff;color:var(--red);font-size:13px;font-weight:700;border-radius:9px;padding:6px 11px;cursor:pointer;}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:70;font-weight:600;max-width:90vw;}.toast.show{opacity:1;}
+  .x{position:fixed;inset:0;background:rgba(20,20,24,.55);display:none;align-items:flex-start;justify-content:center;z-index:60;padding:24px 14px;overflow-y:auto;}
+  .x.on{display:flex;}
+  .xcard{background:#fff;border-radius:14px;max-width:560px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.3);}
+  .xhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+  .xhead h3{margin:0;font-size:17px;}.xhead .close{border:0;background:none;font-size:24px;color:var(--grey);cursor:pointer;}
+  .xbody{padding:4px 20px 8px;}.xfoot{padding:12px 20px 18px;display:flex;gap:10px;}.xfoot .btn{flex:1;}
+  @media print{.bar,.toast,.modes,.noprint{display:none!important}header{position:static}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img class="logo" src="redfm-logo.png" alt="RED FM" width="110" height="66">
+<div class="htitle"><strong>PRV register</strong>Border Holdings — Avonmouth · pressure relief valves · 5-yearly</div><a href="index.html" aria-label="Back to hub" style="margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#1E1E1E;font-weight:700;font-size:13px;border:1.5px solid #e3e3e8;border-radius:9px;padding:8px 11px;background:#fff;white-space:nowrap"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Hub</a></div></header>
+
+<div class="wrap">
+  <div class="modes" id="modes">
+    <button class="modebtn on" data-m="view">The register</button>
+    <button class="modebtn" data-m="add">Log valves &amp; certificate</button>
+  </div>
+
+  <!-- ─── THE REGISTER ─── -->
+  <div id="viewPane">
+    <div class="card">
+      <div class="note">Every pressure relief valve on the refrigeration plant, when it was fitted or certified, and when it is next due (5 years on). A changed valve is never deleted — it stays here marked <b>Replaced</b>, so the history is kept.</div>
+      <div class="muted" id="regMeta" style="margin-top:10px">Loading the register…</div>
+      <div class="noprint" id="signRow" style="margin-top:10px;display:none"><button class="btn btn-ghost btn-sm" id="signin">Sign in to log and edit</button></div>
+    </div>
+    <div class="card flush" id="prvbox"><div class="empty">Loading…</div></div>
+    <div class="gh">Replaced valves — history<span class="cnt" id="oldN">0</span></div>
+    <div class="card flush"><div style="overflow-x:auto" id="oldTable"></div></div>
+  </div>
+
+  <!-- ─── LOG VALVES ─── -->
+  <div id="addPane" style="display:none">
+    <div class="card">
+      <div class="note">Log the valves covered by one certificate in one go. Each valve gets its own line. If a valve replaces one already on the register, pick it under <b>Replaces</b> — the old one is kept as history.</div>
+      <div class="row">
+        <div><label>Date fitted / certified <span class="req">*</span></label><input id="hDate" type="date"></div>
+        <div><label>Interval (years)</label><input id="hYears" type="text" inputmode="numeric" value="5"></div>
+      </div>
+      <div class="row">
+        <div><label>Certificate ref</label><input id="hCert" placeholder="e.g. cert / job number"></div>
+        <div><label>Engineer / company <span class="req">*</span></label><input id="hEng" placeholder="Name, company"></div>
+      </div>
+      <label>Certificate (PDF or photo)</label>
+      <input type="file" id="certFile" accept="application/pdf,image/*">
+      <div class="muted" style="margin-top:6px">Filed in the reports library under “Pressure relief valves”. You can save without it and add it later — the valves show as <b>certificate missing</b> until it lands.</div>
+    </div>
+    <div id="vrows"></div>
+    <button class="btn btn-ghost" id="addRow" type="button" style="width:100%;margin-top:12px">+ Add another valve</button>
+    <div id="summary" class="card" style="display:none"><strong id="sumHead"></strong><div id="sumBody" style="margin-top:8px"></div></div>
+  </div>
+</div>
+
+<div class="bar" id="bar" style="display:none"><div class="inner"><button class="btn btn-red" id="finish">Save valves</button></div></div>
+
+<div class="x" id="dlg"><div class="xcard">
+  <div class="xhead"><h3 id="dlgTitle">Edit valve</h3><button class="close" id="dlgClose" aria-label="Close">×</button></div>
+  <div class="xbody" id="dlgBody"></div>
+  <div class="xfoot"><button class="btn btn-ghost" id="dlgCancel">Cancel</button><button class="btn btn-red" id="dlgSave">Save</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3/lib/msal-browser.min.js"></script>
+<script src="redfm-data.js?v=17"></script>
+<script src="redfm-prv.js?v=1"></script>
+<script>
+function londonToday(){
+  try{const d=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});if(/^\d{4}-\d{2}-\d{2}$/.test(d))return d;}catch(e){}
+  return new Date().toISOString().slice(0,10);
+}
+const $=id=>document.getElementById(id);
+const P=window.REDFMPRV, esc=P.esc, dmy=P.dmy;
+const LIST='PRVRegister';
+const SNAP='https://raw.githubusercontent.com/Red-works1/redfm-maintenance/main/data-snapshot.json';
+const today=londonToday();
+function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),ms||2600);}
+
+let submitted=false;
+function setMode(m){
+  document.querySelectorAll('.modebtn').forEach(b=>b.className='modebtn'+(b.dataset.m===m?' on':''));
+  $('viewPane').style.display=m==='view'?'block':'none';
+  $('addPane').style.display=m==='add'?'block':'none';
+  $('bar').style.display=(m==='add'&&!submitted)?'block':'none';
+  if(m==='add'&&!vrows.length)addRow();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.modebtn').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+// ── data: live when signed in (with ids), otherwise the hourly snapshot ──
+let DATA=null, LIVE=false;
+async function loadData(){
+  if(window.REDFM&&REDFM.getAccount&&REDFM.getAccount()){
+    try{DATA=await REDFM.listItemsWithId(LIST);LIVE=true;render();return;}
+    catch(e){$('regMeta').textContent='Could not read the live list ('+(e.message||e)+') — showing the published snapshot.';}
+  }
+  try{const j=await (await fetch(SNAP+'?t='+Date.now())).json();
+    DATA=Array.isArray(j.prvregister)?j.prvregister:null;LIVE=false;render(j.generatedAt);}
+  catch(e){$('regMeta').textContent='Could not reach the published register from this device.';}
+}
+function render(snapAt){
+  $('regMeta').innerHTML=DATA==null?'The register has not been published yet — it appears after the next hourly publish (or sign in).'
+    :(LIVE?'Live — signed in, changes save straight away. Tap a valve to edit it.'
+          :'Published snapshot'+(snapAt?' of '+new Date(snapAt).toLocaleString('en-GB'):'')+' · refreshed hourly. Sign in to log or edit.');
+  $('signRow').style.display=LIVE?'none':'block';
+  P.renderBox($('prvbox'),DATA,{today});
+  // certificate-missing marker + tap-to-edit on the live table
+  if(DATA){
+    const live=P.rows(DATA.filter(P.inService),today);
+    const trs=$('prvbox').querySelectorAll('tbody tr');
+    live.forEach((r,i)=>{const tr=trs[i];if(!tr)return;
+      if(!r.certFile){const td=tr.lastElementChild;td.insertAdjacentHTML('beforeend','<div style="margin-top:4px"><span class="chip" style="background:#fdf3e3;color:#b9770b">Certificate missing</span></div>');}
+      if(LIVE&&r._id){tr.style.cursor='pointer';tr.onclick=()=>editValve(r);}});
+    const old=P.rows(DATA.filter(r=>!P.inService(r)),today);
+    $('oldN').textContent=old.length;
+    $('oldTable').innerHTML=old.length?'<table><thead><tr><th>System</th><th>Valve</th><th>Location</th><th>Fitted</th><th>Replaced by</th></tr></thead><tbody>'+
+      old.map(r=>`<tr class="old"><td>${esc(r.plant)}</td><td>${esc(r.ref)}</td><td>${esc(r.location)}</td><td>${dmy(r.fitted)}</td><td>${esc(r.replacedBy||'—')}</td></tr>`).join('')+'</tbody></table>'
+      :'<div class="empty">None yet.</div>';
+  }
+  vrows.forEach((v,i)=>refreshReplaces(i));
+}
+
+// ── log valves ──
+const vrows=[];
+function blankRow(){const prev=vrows[vrows.length-1]||{};return {plant:prev.plant||'',location:'',setp:'',serial:'',make:prev.make||'',ref:'',replaces:'',notes:''};}
+function addRow(){vrows.push(blankRow());drawRows();}
+function drawRows(){
+  const w=$('vrows');w.innerHTML='';
+  vrows.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='vrow';
+    d.innerHTML=`<div class="vhead">Valve ${i+1}${vrows.length>1?`<button class="rm" type="button" data-rm="${i}">Remove</button>`:''}</div>
+      <div class="row">
+        <div><label>System <span class="req">*</span></label><select data-i="${i}" data-f="plant"><option value="">Select…</option>${P.PLANTS.map(p=>`<option ${v.plant===p?'selected':''}>${p}</option>`).join('')}</select></div>
+        <div><label>Location on the plant <span class="req">*</span></label><input data-i="${i}" data-f="location" value="${esc(v.location)}" placeholder="e.g. receiver, oil separator, HP line"></div>
+      </div>
+      <div class="row">
+        <div><label>Set pressure</label><input data-i="${i}" data-f="setp" value="${esc(v.setp)}" placeholder="e.g. 28 bar"></div>
+        <div><label>Serial no.</label><input data-i="${i}" data-f="serial" value="${esc(v.serial)}"></div>
+      </div>
+      <div class="row">
+        <div><label>Make / model</label><input data-i="${i}" data-f="make" value="${esc(v.make)}" placeholder="e.g. Castel 3030/44C"></div>
+        <div><label>Valve ID (optional)</label><input data-i="${i}" data-f="ref" value="${esc(v.ref)}" placeholder="auto, e.g. A-PRV1"></div>
+      </div>
+      <label>Replaces a valve already on the register?</label><select data-i="${i}" data-f="replaces"></select>
+      <label>Notes</label><input data-i="${i}" data-f="notes" value="${esc(v.notes)}">`;
+    w.appendChild(d);
+  });
+  w.querySelectorAll('[data-f]').forEach(el=>{const ev=el.tagName==='SELECT'?'onchange':'oninput';
+    el[ev]=()=>{const i=+el.dataset.i;vrows[i][el.dataset.f]=el.value;if(el.dataset.f==='plant'){vrows[i].replaces='';refreshReplaces(i);}};});
+  w.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{vrows.splice(+b.dataset.rm,1);drawRows();});
+  vrows.forEach((v,i)=>refreshReplaces(i));
+}
+function refreshReplaces(i){
+  const sel=document.querySelector(`select[data-i="${i}"][data-f="replaces"]`);if(!sel)return;
+  const v=vrows[i];const cands=(DATA||[]).filter(r=>P.inService(r)&&(!v.plant||r.Plant===v.plant));
+  sel.innerHTML='<option value="">No — new or first-time entry</option>'+cands.map(r=>`<option value="${esc(r._id!=null?r._id:'')}|${esc(r.Title)}" ${v.replaces===((r._id!=null?r._id:'')+'|'+r.Title)?'selected':''} ${r._id==null?'disabled':''}>${esc(r.Title)} — ${esc(r.Location||'')} (fitted ${dmy(r.DateFitted)})</option>`).join('');
+}
+$('addRow').onclick=addRow;
+$('hDate').value=today;
+
+function nextRef(plant,taken){let n=1;while(taken.has(plant+'-PRV'+n))n++;const r=plant+'-PRV'+n;taken.add(r);return r;}
+
+$('finish').onclick=async()=>{
+  if(submitted)return;
+  const date=$('hDate').value, yrs=parseInt($('hYears').value,10)||5, eng=$('hEng').value.trim();
+  if(!date){toast('Enter the date fitted / certified');return;}
+  if(!eng){toast('Enter the engineer / company');return;}
+  const bad=vrows.findIndex(v=>!v.plant||!v.location.trim());
+  if(bad>=0){toast('Valve '+(bad+1)+' needs a system and a location');return;}
+  if(!window.REDFM){toast('Portal data layer not loaded');return;}
+  submitted=true;const btn=$('finish');btn.disabled=true;btn.textContent='Saving… do not close this page';
+  let msg='';
+  try{
+    if(!REDFM.getAccount())await REDFM.signIn();
+    if(!LIVE){try{DATA=await REDFM.listItemsWithId(LIST);LIVE=true;}catch(e){throw new Error('PRVRegister list not readable — has it been created? ('+(e.message||e)+')');}}
+    // 1) certificate first, so every valve row can carry its filename
+    let certFile='';const f=$('certFile').files[0];
+    if(f){const ext=(f.name.split('.').pop()||'pdf').toLowerCase();
+      certFile='PRVCert_'+date+'_'+($('hCert').value.trim()||'cert').replace(/[^A-Za-z0-9]+/g,'')+'_'+Date.now().toString(36).toUpperCase()+'.'+ext;
+      try{await REDFM.uploadFile('Reports',certFile,f,f.type||'application/pdf');msg+='Certificate filed ✓ · ';}
+      catch(e){msg+='CERTIFICATE DID NOT UPLOAD ('+(e.message||e)+') · ';certFile='';}}
+    const taken=new Set((DATA||[]).map(r=>r.Title));
+    let n=0;
+    for(const v of vrows){
+      const ref=v.ref.trim()||nextRef(v.plant,taken);taken.add(ref);
+      await REDFM.addItem(LIST,{Title:ref,Plant:v.plant,Location:v.location.trim(),SetPressure:v.setp.trim(),SerialNo:v.serial.trim(),
+        MakeModel:v.make.trim(),DateFitted:date,IntervalYears:yrs,CertRef:$('hCert').value.trim(),CertFile:certFile,
+        Status:'In service',RecordedBy:eng,Notes:v.notes.trim()});
+      n++;
+      if(v.replaces){const id=v.replaces.split('|')[0];
+        try{await REDFM.updateItem(LIST,id,{Status:'Replaced',ReplacedBy:ref});}catch(e){msg+='(could not mark '+v.replaces.split('|')[1]+' replaced: '+(e.message||e)+') ';}}
+    }
+    msg+=n+' valve(s) saved ✓ · next due '+dmy(P.addYears(date,yrs));
+    $('bar').style.display='none';
+    $('summary').style.display='block';$('sumHead').textContent='✓ Saved';$('sumBody').textContent=msg;
+    vrows.length=0;$('vrows').innerHTML='';$('addRow').style.display='none';
+    await loadData();toast('Saved ✓');
+  }catch(e){submitted=false;btn.disabled=false;btn.textContent='Save failed — tap to try again';toast('Not saved: '+(e.message||e),6000);}
+};
+
+// ── edit one valve (signed in). No delete: mark Replaced via a new entry instead. ──
+let editing=null;
+function editValve(r){editing=r;
+  $('dlgTitle').textContent='Edit '+r.ref;
+  const fld=(k,l,v,t)=>`<label>${l}</label><input id="e_${k}" type="${t||'text'}" value="${esc(v)}">`;
+  $('dlgBody').innerHTML=fld('Location','Location',r.location)+fld('SetPressure','Set pressure',r.setp)+fld('SerialNo','Serial no.',r.serial)+
+    fld('MakeModel','Make / model',r.make)+fld('DateFitted','Date fitted / certified',r.fitted,'date')+fld('IntervalYears','Interval (years)',r.years)+
+    fld('CertRef','Certificate ref',r.cert)+`<label>Attach / replace certificate</label><input id="e_file" type="file" accept="application/pdf,image/*">`+fld('Notes','Notes',r.notes);
+  $('dlg').classList.add('on');}
+$('dlgClose').onclick=$('dlgCancel').onclick=()=>$('dlg').classList.remove('on');
+$('dlgSave').onclick=async()=>{if(!editing)return;
+  const patch={};['Location','SetPressure','SerialNo','MakeModel','CertRef','Notes'].forEach(k=>patch[k]=$('e_'+k).value.trim());
+  patch.DateFitted=$('e_DateFitted').value||null;patch.IntervalYears=parseInt($('e_IntervalYears').value,10)||5;
+  try{const f=$('e_file').files[0];
+    if(f){const ext=(f.name.split('.').pop()||'pdf').toLowerCase();
+      const fn='PRVCert_'+(patch.DateFitted||today)+'_'+editing.ref.replace(/[^A-Za-z0-9]+/g,'')+'_'+Date.now().toString(36).toUpperCase()+'.'+ext;
+      await REDFM.uploadFile('Reports',fn,f,f.type||'application/pdf');patch.CertFile=fn;}
+    await REDFM.updateItem(LIST,editing._id,patch);$('dlg').classList.remove('on');toast('Saved ✓');await loadData();}
+  catch(e){toast('Not saved: '+(e.message||e),6000);}};
+
+$('signin').onclick=async()=>{try{await REDFM.signIn();await loadData();}catch(e){toast('Sign-in failed: '+(e.message||e),5000);}};
+if(window.REDFM){REDFM.init().then(()=>loadData()).catch(()=>loadData());}else loadData();
+</script>
+</body>
+</html>
